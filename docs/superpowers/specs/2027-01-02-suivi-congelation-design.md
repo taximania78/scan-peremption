@@ -63,31 +63,46 @@ Validation, avec une réponse 400 si elle échoue : nom non vide et de 100 carac
 
 ## Interface
 
+Les règles visuelles sont dans `DESIGN.md`. L'écran doit répondre à une question : « que sortir ce soir ? »
+
 ```
 ┌─────────────────────────────────┐
 │ ⚠️  À manger rapidement          │
 │ 3                               │
-│ ❄️ 2 plats à sortir du congél. › │
+│ ❄ 3 plats à sortir du congél. › │
 └─────────────────────────────────┘
-   [ FRIGO ]   [ CONGÉLATEUR ]
+   [ Frigo ]   [ Congélateur ]
 
- Soupe de courge       à manger vite
- congelé le 20 sept. · avant le 20 déc.
-
- Bolognaise                      J-3
- congelé le 5 oct. · avant le 5 janv.
+ À sortir
+┌─────────────────────────────────┐
+│ Soupe de courge                 │  groupe jaune
+│ à manger vite           [Sorti] │
+│ depuis 3 mois · avant le 20 déc.│
+│ Bolognaise  J-3         [Sorti] │
+│ depuis 2 mois · avant le 5 janv.│
+└─────────────────────────────────┘
+ Ensuite
+┌─────────────────────────────────┐
+│ Curry de légumes  J-58  [Sorti] │  groupe blanc
+│ depuis 4 semaines               │
+│ avant le 1er mars               │
+└─────────────────────────────────┘
 ```
 
-- **Encart d'accueil :** ligne discrète, affichée seulement si au moins un plat est à 7 jours ou moins (dépassés compris). Elle ouvre l'onglet Congélateur. Le grand chiffre reste celui du frigo.
-- **Onglets :** Frigo par défaut. Le bouton « + » ajoute dans l'onglet actif ; le bouton de scan n'apparaît que dans l'onglet Frigo.
-- **Liste :** fond jaune à 7 jours ou moins, blanc au-delà. Date dépassée : « à manger vite », en jaune, sans rouge ni « périmé ».
-- **« Sorti » :** après confirmation, le plat est supprimé. Toucher la ligne ouvre la modification.
+- **Encart d'accueil :** ligne discrète, affichée seulement si au moins un plat est à 7 jours ou moins (dépassés compris). Toute la ligne est cliquable et ouvre l'onglet Congélateur. Le grand chiffre reste celui du frigo.
+- **Onglets :** Frigo par défaut. Le bouton « + » ajoute dans l'onglet actif ; le bouton de scan n'apparaît que dans l'onglet Frigo. L'onglet Congélateur a un fond bleu glacier.
+- **Liste en deux groupes :** « À sortir » (7 jours ou moins, dépassés compris, en jaune) puis « Ensuite » (en blanc), chacun trié par date. Un groupe vide n'est pas affiché. S'il n'y a rien à sortir, le groupe blanc s'intitule « Rien ne presse ».
+- **Ligne :** nom, étiquette (`J-X`, ou « à manger vite » si la date est dépassée), temps passé au congélateur et date. Ni rouge, ni « périmé ». Toucher la ligne ouvre la modification.
+- **Temps passé au congélateur :** en jours jusqu'à 13, en semaines avant 2 mois, puis en mois. Le jour même : « congelé aujourd'hui ».
+- **« Sorti » :** bouton sur chaque ligne, sans icône de poubelle. Après confirmation, le plat est supprimé et sa ligne glisse en 200 ms, sauf si le système demande de réduire les animations. En cas d'échec, le plat reste affiché avec un message d'erreur.
+- **Congélateur vide :** « Le congélateur est vide. Ajoutez un plat au moment où vous le congelez. L'application vous dira quand le sortir. », avec un bouton « Ajouter un plat ».
+- **Chargement :** « Chargement… ». **Erreur :** « Impossible de charger le congélateur », avec un bouton « Réessayer » ; jamais l'écran vide, qui laisserait croire que les plats ont disparu.
 
 ### Formulaire d'ajout
 
 - Date de congélation : aujourd'hui par défaut, passée autorisée (pour enregistrer un plat déjà congelé), future refusée.
 - « À manger de préférence avant » : 3 mois par défaut. L'IA est appelée quand on quitte le champ du nom, si le nom a changé.
-- Un libellé indique l'origine de la date : « Estimation… », « Estimé par IA » ou « 3 mois par défaut ».
+- Un libellé indique l'origine de la date : « Estimation… », « Estimé par IA », « 3 mois par défaut » ou « Date choisie par vous ».
 - Changer la date de congélation recalcule la date estimée.
 - Dès que la date est modifiée à la main, ni l'IA ni ce recalcul ne l'écrasent.
 - « Ajouter » est désactivé pendant l'estimation, pour que la date enregistrée soit toujours une date affichée.
@@ -97,13 +112,14 @@ Validation, avec une réponse 400 si elle échoue : nom non vide et de 100 carac
 
 - `src/lib/frozen-meals.ts` : règles pures (jours restants, libellé, seuil de 7 jours, calcul de la date, état du formulaire).
 - `src/components/FreezerPanel.tsx` : liste, ajout et modification. `src/app/page.tsx` ne reçoit que les onglets et la ligne de l'encart.
+- `src/app/layout.tsx` : chargement de la vraie italique de Geist, et `lang="fr"` au lieu de `lang="en"`.
 - README (fonctionnalités, routes) et SECURITY.md (nouvelles routes sans authentification) mis à jour.
 
 ## Tests
 
 Vitest avec Prisma et `fetch` simulés, comme dans les tests existants :
 
-- **Règles :** seuils J-8, J-7, J-0 et dépassé ; calcul en fin de mois (30 novembre + 3 mois) ; date manuelle jamais écrasée ; réponse de l'IA tardive ou pour un ancien nom ignorée.
+- **Règles :** seuils J-8, J-7, J-0 et dépassé ; répartition dans les groupes ; temps passé au congélateur ; calcul en fin de mois (30 novembre + 3 mois) ; date manuelle jamais écrasée ; réponse de l'IA tardive ou pour un ancien nom ignorée.
 - **Routes :** cas normaux, 400, 404 et 500 ; `eat-soon` inclut les dépassés et exclut J-8.
 - **IA :** clé absente, erreur, délai dépassé, réponse non numérique, 0 et 13 mois.
-- **Navigateur :** ajout avec et sans clé, modification, sortie, encart, et non-régression du frigo.
+- **Navigateur :** ajout avec et sans clé, modification, sortie, encart, écrans vide, chargement et erreur, largeur de 375 px, et non-régression du frigo.
