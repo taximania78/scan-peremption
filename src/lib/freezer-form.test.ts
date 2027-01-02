@@ -83,8 +83,11 @@ describe("formulaire d'ajout d'un plat", () => {
     expect(shouldEstimate(waiting)).toBe(false);
   });
 
-  it("bloque l'envoi pendant l'estimation ou avec une congélation future", () => {
-    expect(canSubmit(waiting, today)).toBe(false);
+  it("accepte l'envoi pendant l'estimation : la date arrive avant l'enregistrement", () => {
+    expect(canSubmit(waiting, today)).toBe(true);
+  });
+
+  it("bloque l'envoi sans nom ou avec une congélation future", () => {
     expect(canSubmit(changeName(form, "Chili"), today)).toBe(true);
     expect(canSubmit(changeFrozenAt(changeName(form, "Chili"), "2027-01-03"), today)).toBe(false);
     expect(canSubmit(form, today)).toBe(false);

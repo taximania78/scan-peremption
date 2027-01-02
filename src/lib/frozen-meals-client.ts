@@ -4,6 +4,8 @@ const BASE_URL = "/api/frozen-meals";
 const SAVE_ERROR = "Erreur lors de l'enregistrement";
 // Au-delà des 5 s du serveur : ne sert que si le réseau lui-même ne répond plus.
 const ESTIMATE_TIMEOUT_MS = 6000;
+// Sans limite, une coupure du Wi-Fi laisserait la fenêtre bloquée.
+const WRITE_TIMEOUT_MS = 10_000;
 
 const jsonRequest = (method: string, body: unknown): RequestInit => ({
   method,
@@ -19,7 +21,10 @@ export async function fetchMeals(): Promise<FrozenMeal[]> {
 
 export async function saveMeal(input: MealInput, id?: string): Promise<void> {
   const url = id ? `${BASE_URL}/${encodeURIComponent(id)}` : BASE_URL;
-  const response = await fetch(url, jsonRequest(id ? "PATCH" : "POST", input)).catch(() => null);
+  const response = await fetch(url, {
+    ...jsonRequest(id ? "PATCH" : "POST", input),
+    signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
+  }).catch(() => null);
   if (response?.ok) return;
 
   const data = await response?.json().catch(() => null);
@@ -28,7 +33,10 @@ export async function saveMeal(input: MealInput, id?: string): Promise<void> {
 
 /** Un plat introuvable a déjà été sorti, par exemple depuis un autre appareil. */
 export async function removeMeal(id: string): Promise<void> {
-  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
+  });
   if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`);
 }
 

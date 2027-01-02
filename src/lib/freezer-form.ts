@@ -99,5 +99,5 @@ export function formProblem(form: FreezerForm, today: string): string | null {
 }
 
 export function canSubmit(form: FreezerForm, today: string): boolean {
-  return form.source !== "estimating" && form.frozenAt <= today && validateMeal({ ...form }).ok;
+  return form.frozenAt <= today && validateMeal({ ...form }).ok;
 }

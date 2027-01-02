@@ -63,12 +63,52 @@ describe("removeMeal", () => {
   it.each([200, 404])("réussit sur %i : le plat n'est plus au congélateur", async (status) => {
     fetchMock.mockResolvedValue(json(status, {}));
     await expect(removeMeal("abc")).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenCalledWith("/api/frozen-meals/abc", { method: "DELETE" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect([url, init.method]).toEqual(["/api/frozen-meals/abc", "DELETE"]);
   });
 
   it("rejette sur 500", async () => {
     fetchMock.mockResolvedValue(json(500, {}));
     await expect(removeMeal("abc")).rejects.toThrow();
+  });
+});
+
+describe("serveur qui ne répond jamais", () => {
+  // `AbortSignal.timeout` échappe à l'horloge simulée de Vitest : on la remplace par un équivalent.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timeout", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal.reason));
+        })
+    );
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["l'enregistrement", () => saveMeal(input)],
+    ["la sortie", () => removeMeal("abc")],
+  ])("abandonne %s au bout de 10 s", async (_cas, action) => {
+    const settled = vi.fn();
+    action().then(() => settled("ok"), () => settled("erreur"));
+    await vi.advanceTimersByTimeAsync(9_900);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(settled).toHaveBeenCalledWith("erreur");
+  });
+
+  it("propose 3 mois au bout de 6 s", async () => {
+    const settled = vi.fn();
+    estimateMonths("Soupe").then(settled);
+    await vi.advanceTimersByTimeAsync(6_100);
+    expect(settled).toHaveBeenCalledWith({ months: 3, source: "default" });
   });
 });
 

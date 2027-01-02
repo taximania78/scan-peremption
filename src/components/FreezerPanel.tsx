@@ -158,9 +158,9 @@ export function FreezerPanel({
       {isAdding && (
         <MealFormDialog
           onClose={() => onAddingChange(false)}
-          onSaved={() => {
+          onSaved={({ bestBefore }) => {
             onAddingChange(false);
-            onSuccess("Plat ajouté !");
+            onSuccess(`Plat ajouté : à manger de préférence avant le ${formatDay(bestBefore)}`);
             reload();
           }}
         />

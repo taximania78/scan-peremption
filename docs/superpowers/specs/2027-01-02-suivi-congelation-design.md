@@ -105,7 +105,7 @@ Les règles visuelles sont dans `DESIGN.md`. L'écran doit répondre à une ques
 - Un libellé indique l'origine de la date : « Estimation… », « Estimé par IA », « 3 mois par défaut » ou « Date choisie par vous ».
 - Changer la date de congélation recalcule la date estimée.
 - Dès que la date est modifiée à la main, ni l'IA ni ce recalcul ne l'écrasent.
-- « Ajouter » est désactivé pendant l'estimation, pour que la date enregistrée soit toujours une date affichée.
+- « Ajouter » (ou Entrée) pendant l'estimation est retenu : le plat est enregistré dès que la date est connue, et le message de confirmation affiche cette date. « Annuler » reste possible pendant l'attente.
 - L'IA n'est pas appelée lors d'une modification.
 
 ## Organisation du code
