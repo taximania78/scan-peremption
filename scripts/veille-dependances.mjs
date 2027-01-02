@@ -82,6 +82,28 @@ export function constatPrisma8(version, versionOrmSqlite) {
   return `**Prisma 8** : \`@prisma/orm-sqlite\` est stable (${versionOrmSqlite}), la migration peut être étudiée. Retirer alors \`prisma\` des \`ignore\` de \`.github/dependabot.yml\`.`;
 }
 
+// Une plage semver accepte TypeScript 7 si l'une de ses alternatives (`||`) monte au-delà de 7.0.
+function accepteTypeScript7(plage) {
+  return plage.split("||").some((alternative) => {
+    const plafond = alternative.match(/<\s*(\d+)(?:\.(\d+))?/);
+    if (plafond) {
+      const [majeure, mineure] = [Number(plafond[1]), Number(plafond[2] ?? 0)];
+      return majeure > 7 || (majeure === 7 && mineure > 0);
+    }
+    return /^\s*(?:>|\*|[\^~]?7)/.test(alternative);
+  });
+}
+
+export function constatTypeScript7(version, plages) {
+  if (Number(versionMajeure(version)) >= 7) return null;
+  for (const [nom, plage] of Object.entries(plages)) {
+    if (!plage) throw new Error(`${nom} ne déclare plus de plage pour typescript`);
+    if (!accepteTypeScript7(plage)) return null;
+  }
+  const paquets = Object.keys(plages).map((nom) => `\`${nom}\``).join(" et ");
+  return `**TypeScript 7** : accepté par ${paquets}, la mise à jour peut être faite. Retirer alors \`typescript\` des \`ignore\` de \`.github/dependabot.yml\`.`;
+}
+
 export function redigerRapport(constats) {
   if (constats.length === 0) return "";
   const liste = constats.map((constat) => `- ${constat}\n`).join("");
@@ -153,6 +175,14 @@ async function main(fichierRapport) {
     async () => {
       const { version } = await lireJson("https://registry.npmjs.org/@prisma/orm-sqlite/latest");
       return constatPrisma8(installee("prisma"), version);
+    },
+    async () => {
+      const plages = {};
+      for (const nom of ["typescript-eslint", "eslint-config-next"]) {
+        const { peerDependencies } = await lireJson(`https://registry.npmjs.org/${nom}/latest`);
+        plages[nom] = peerDependencies?.typescript;
+      }
+      return constatTypeScript7(installee("typescript"), plages);
     },
   ];
 

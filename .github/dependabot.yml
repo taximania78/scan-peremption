@@ -43,6 +43,11 @@ updates:
       # À réexaminer quand @prisma/orm-sqlite sortira d'Early Access (sans `-ea`).
       - dependency-name: "prisma"
         versions: [">=8.0.0"]
+      # typescript-eslint et eslint-config-next exigent TypeScript <6.1.0 : au-delà,
+      # `npm run lint` plante au démarrage. La veille mensuelle
+      # (scripts/veille-dependances.mjs) signale quand les deux acceptent la v7.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
 
   # Les actions du workflow CI sont épinglées sur un SHA de commit (et non un tag
   # mutable). Sans cet écosystème, ces SHA ne seraient jamais mis à jour.

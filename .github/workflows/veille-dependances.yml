@@ -1,7 +1,7 @@
 name: Veille des dépendances
 
 # Signale ce que Dependabot ne dit pas : overrides devenus inutiles, versions en
-# fin de support, maturité de Prisma 8 pour SQLite. Détail : scripts/veille-dependances.mjs
+# fin de support, blocages levés (Prisma 8, TypeScript 7). Détail : scripts/veille-dependances.mjs
 on:
   schedule:
     - cron: "17 6 1 * *" # le 1er du mois
