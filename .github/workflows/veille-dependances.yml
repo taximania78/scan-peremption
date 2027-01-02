@@ -1,0 +1,59 @@
+name: Veille des dépendances
+
+# Signale ce que Dependabot ne dit pas : overrides devenus inutiles, versions en
+# fin de support, maturité de Prisma 8 pour SQLite. Détail : scripts/veille-dependances.mjs
+on:
+  schedule:
+    - cron: "17 6 1 * *" # le 1er du mois
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: veille-dependances
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Contrôler les dépendances
+        run: node scripts/veille-dependances.mjs rapport.md
+
+      # Aussi après un contrôle en panne : les constats des autres restent utiles.
+      - name: Ouvrir ou mettre à jour l'issue
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: veille-dependances
+        run: |
+          [ -s rapport.md ] || exit 0
+
+          numero=$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$numero" ]; then
+            gh label create "$LABEL" --description "Rapport mensuel de veille" --color 0366d6 --force
+            gh issue create --title "Veille des dépendances" --label "$LABEL" \
+              --assignee "$GITHUB_REPOSITORY_OWNER" --body-file rapport.md
+            exit 0
+          fi
+
+          # Modifier une issue ne notifie personne : on commente quand le contenu change.
+          actuel=$(gh issue view "$numero" --json body --jq .body | tr -d '\r')
+          if [ "$actuel" != "$(cat rapport.md)" ]; then
+            gh issue edit "$numero" --body-file rapport.md
+            gh issue comment "$numero" --body "Le rapport a changé ce mois-ci."
+          fi
