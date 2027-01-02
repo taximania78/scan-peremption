@@ -34,6 +34,15 @@ updates:
     ignore:
       - dependency-name: "better-sqlite3"
         update-types: ["version-update:semver-major"]
+      # Prisma 8 est une réécriture (plus de `prisma generate`, nouvelle API de
+      # requêtes, nouvel historique de migrations) et son support SQLite est en
+      # Early Access. On reste en 7.x, maintenu jusqu'au 22 juin 2028.
+      # `versions` plutôt que `update-types` : les PR de sécurité proposaient elles
+      # aussi la v8. Les CVE transitives de Prisma 7 (effect, mysql2) sont corrigées
+      # via `overrides` dans package.json.
+      # À réexaminer quand @prisma/orm-sqlite sortira d'Early Access (sans `-ea`).
+      - dependency-name: "prisma"
+        versions: [">=8.0.0"]
 
   # Les actions du workflow CI sont épinglées sur un SHA de commit (et non un tag
   # mutable). Sans cet écosystème, ces SHA ne seraient jamais mis à jour.
