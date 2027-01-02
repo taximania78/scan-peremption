@@ -8,9 +8,10 @@ Les routes API n'ont **ni authentification ni limitation de débit**, par concep
 protection est déléguée à la couche qui précède l'application (reverse proxy, SSO, VPN).
 
 Ce n'est donc **pas** une vulnérabilité à signaler. Si vous exposez cette application sur
-Internet sans authentification en amont, la route `/api/ai/improve-product-name` peut être
-appelée par des tiers et consommer vos crédits OpenRouter, et les routes `/api/products`
-permettent à quiconque de créer, modifier ou supprimer des enregistrements.
+Internet sans authentification en amont, les routes `/api/ai/improve-product-name` et
+`/api/ai/estimate-freezer-life` peuvent être appelées par des tiers et consommer vos crédits
+OpenRouter, et les routes `/api/products` et `/api/frozen-meals` permettent à quiconque de
+créer, modifier ou supprimer des enregistrements.
 
 ## Versions supportées
 
