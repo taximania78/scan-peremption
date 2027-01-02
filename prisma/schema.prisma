@@ -23,3 +23,11 @@ model KnownProduct {
   name      String
   updatedAt DateTime @updatedAt
 }
+
+model FrozenMeal {
+  id         String   @id @default(uuid())
+  name       String
+  frozenAt   DateTime
+  bestBefore DateTime
+  createdAt  DateTime @default(now())
+}

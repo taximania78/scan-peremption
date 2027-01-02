@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { FreezerPanel } from "@/components/FreezerPanel";
+import { groupMeals, todayIso } from "@/lib/frozen-meals";
+import { useFrozenMeals } from "@/lib/use-frozen-meals";
 import {
   type ScannedProduct,
   fromMemory,
@@ -34,6 +37,15 @@ const Plus = ({ className }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="M12 5v14"/></svg>
 );
 
+const Snowflake = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d="M12 2v20"/><path d="m3.3 7 17.4 10"/><path d="M20.7 7 3.3 17"/><path d="m9 4 3 3 3-3"/><path d="m9 20 3-3 3 3"/><path d="m3.5 11 4-1.5-1-4"/><path d="m20.5 13-4 1.5 1 4"/><path d="m3.5 13 4 1.5-1 4"/><path d="m20.5 11-4-1.5 1-4"/></svg>
+);
+const ChevronRight = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+);
+
+type Tab = "fridge" | "freezer";
+
 interface Product {
   id: string;
   barcode: string;
@@ -58,6 +70,15 @@ export default function Home() {
   // Manual Add State
   const [isManualAdding, setIsManualAdding] = useState(false);
   const [manualForm, setManualForm] = useState({ productName: "", expirationDate: "", barcode: "" });
+
+  // Freezer State
+  const [tab, setTab] = useState<Tab>("fridge");
+  const [isAddingMeal, setIsAddingMeal] = useState(false);
+  const frozenMeals = useFrozenMeals();
+  const mealsToTakeOut =
+    frozenMeals.state.status === "ready"
+      ? groupMeals(frozenMeals.state.meals, todayIso()).soon.length
+      : 0;
 
   const loadProducts = async (): Promise<Product[]> => {
     try {
@@ -290,6 +311,12 @@ export default function Home() {
     }
   };
 
+  const handleFreezerSuccess = (message: string) => {
+    setError(null);
+    setSuccess(message);
+    setTimeout(() => setSuccess(null), 3000);
+  };
+
   const openEditModal = (product: Product) => {
     setEditingProduct(product);
     setEditForm({
@@ -319,27 +346,31 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-stone-50 text-black font-sans pb-20">
-      <div className="max-w-md mx-auto min-h-screen bg-white border-x-2 border-black relative">
+      <div className="max-w-md mx-auto min-h-screen bg-white border-x-2 border-black relative flex flex-col">
         
         {/* Header */}
         <header className="p-6 border-b-2 border-black flex justify-between items-center bg-white sticky top-0 z-10">
           <div>
-             <p className="text-sm font-bold uppercase tracking-widest text-gray-500 mb-1">Mon Frigo</p>
+             <p className="text-sm font-bold uppercase tracking-widest text-gray-500 mb-1">{tab === "fridge" ? "Mon Frigo" : "Mon Congélateur"}</p>
              <h1 className="text-3xl font-black uppercase italic tracking-tighter">ANTI-GASPI</h1>
           </div>
           <div className="flex gap-2">
             <button 
-              onClick={() => setIsManualAdding(true)}
+              onClick={() => (tab === "fridge" ? setIsManualAdding(true) : setIsAddingMeal(true))}
+              aria-label={tab === "fridge" ? "Ajouter un produit" : "Ajouter un plat"}
               className="w-12 h-12 bg-white border-2 border-black shadow-neo rounded-full flex items-center justify-center hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
             >
               <Plus className="w-6 h-6" />
             </button>
-            <button 
-              onClick={() => setIsScanning(!isScanning)}
-              className="w-12 h-12 bg-neo-yellow border-2 border-black shadow-neo rounded-full flex items-center justify-center hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
-            >
-              <Scan className="w-6 h-6" />
-            </button>
+            {tab === "fridge" && (
+              <button 
+                onClick={() => setIsScanning(!isScanning)}
+                aria-label="Scanner un produit"
+                className="w-12 h-12 bg-neo-yellow border-2 border-black shadow-neo rounded-full flex items-center justify-center hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+              >
+                <Scan className="w-6 h-6" />
+              </button>
+            )}
           </div>
         </header>
 
@@ -360,12 +391,13 @@ export default function Home() {
 
         {/* Main Content */}
         {!isScanning && !scannedProduct && (
-          <div className="p-6 space-y-8 animate-in fade-in duration-500">
+          <div className="flex-1 flex flex-col animate-in fade-in duration-500">
             
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-4 p-6">
 
-              <div className="bg-neo-yellow p-5 rounded-[1.5rem] border-2 border-black shadow-neo flex flex-col justify-between h-40">
+              <div className="bg-neo-yellow rounded-[1.5rem] border-2 border-black shadow-neo overflow-hidden">
+               <div className="p-5 flex flex-col justify-between h-40">
                  <div className="w-10 h-10 rounded-full bg-white border-2 border-black flex items-center justify-center">
                   <span className="font-bold text-xl">⚠️</span>
                 </div>
@@ -373,11 +405,69 @@ export default function Home() {
                   <p className="font-medium text-lg">À manger rapidement</p>
                   <p className="text-4xl font-black">{expiringSoonCount}</p>
                 </div>
+               </div>
+               {mealsToTakeOut > 0 && (
+                 <button
+                   type="button"
+                   onClick={() => setTab("freezer")}
+                   className="w-full min-h-11 px-5 py-2 border-t-2 border-black flex items-center gap-2 text-left text-sm font-semibold focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-black"
+                 >
+                   <Snowflake className="w-[18px] h-[18px] shrink-0" />
+                   <span className="flex-1">
+                     {mealsToTakeOut} {mealsToTakeOut > 1 ? "plats" : "plat"} à sortir du congélateur
+                   </span>
+                   <ChevronRight className="w-[18px] h-[18px] shrink-0" />
+                 </button>
+               )}
               </div>
             </div>
 
+            {/* Tabs */}
+            <div role="tablist" aria-label="Lieu de conservation" className="relative z-1 grid grid-cols-2 gap-2 px-6">
+              {([["fridge", "Frigo"], ["freezer", "Congélateur"]] as const).map(([value, label]) => {
+                const selected = tab === value;
+                const selectedColor = value === "freezer" ? "bg-neo-blue" : "bg-white";
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    id={`tab-${value}`}
+                    aria-selected={selected}
+                    aria-controls="tab-panel"
+                    onClick={() => setTab(value)}
+                    className={`min-h-12 -mb-0.5 border-2 border-black rounded-t-xl focus-visible:outline-3 focus-visible:-outline-offset-5 focus-visible:outline-black ${
+                      selected
+                        ? `${selectedColor} border-b-transparent font-black`
+                        : "bg-stone-100 text-stone-600 font-bold"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="tabpanel"
+              id="tab-panel"
+              aria-labelledby={`tab-${tab}`}
+              className={`flex-1 border-t-2 border-black ${tab === "freezer" ? "bg-neo-blue" : "bg-white"}`}
+            >
+            {tab === "freezer" && (
+              <FreezerPanel
+                state={frozenMeals.state}
+                reload={frozenMeals.reload}
+                forget={frozenMeals.forget}
+                isAdding={isAddingMeal}
+                onAddingChange={setIsAddingMeal}
+                onSuccess={handleFreezerSuccess}
+              />
+            )}
+
             {/* Product List */}
-            <div>
+            {tab === "fridge" && (
+            <div className="p-6">
               <div className="flex justify-between items-end mb-4">
                 <h2 className="text-2xl font-black uppercase italic">MES PRODUITS</h2>
               </div>
@@ -426,6 +516,8 @@ export default function Home() {
                   })
                 )}
               </div>
+            </div>
+            )}
             </div>
           </div>
         )}

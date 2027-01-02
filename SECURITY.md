@@ -9,8 +9,8 @@ protection est déléguée à la couche qui précède l'application (reverse pro
 
 Ce n'est donc **pas** une vulnérabilité à signaler. Si vous exposez cette application sur
 Internet sans authentification en amont, la route `/api/ai/improve-product-name` peut être
-appelée par des tiers et consommer vos crédits OpenRouter, et les routes `/api/products`
-permettent à quiconque de créer, modifier ou supprimer des enregistrements.
+appelée par des tiers et consommer vos crédits OpenRouter, et les routes `/api/products` et
+`/api/frozen-meals` permettent à quiconque de créer, modifier ou supprimer des enregistrements.
 
 ## Versions supportées
 

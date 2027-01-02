@@ -8,6 +8,7 @@ Application web Mobile First pour scanner des codes-barres alimentaires, récup�
 - Recherche de produits via l'API Open Food Facts
 - Enregistrement des dates de péremption
 - Liste des produits avec alertes de péremption (expiré, proche, bon)
+- Suivi des plats congelés : date de congélation, date « à manger de préférence avant » (3 mois par défaut, modifiable) et plats à sortir en priorité
 - Interface Mobile First responsive
 - Auto-hébergable via Docker
 
@@ -91,6 +92,10 @@ docker-compose down
 src/
 ├── app/
 │   ├── api/
+│   │   ├── frozen-meals/
+│   │   │   ├── route.ts              # GET (list) / POST (save) frozen meals
+│   │   │   ├── [id]/route.ts         # PATCH / DELETE frozen meal
+│   │   │   └── eat-soon/route.ts     # GET meals to take out soon
 │   │   └── products/
 │   │       ├── route.ts              # GET (list) / POST (save) products
 │   │       ├── [id]/route.ts         # DELETE product
@@ -98,8 +103,11 @@ src/
 │   │           └── [barcode]/route.ts  # GET product from Open Food Facts
 │   └── page.tsx                      # Main page
 ├── components/
-│   └── BarcodeScanner.tsx           # Barcode scanner component
+│   ├── BarcodeScanner.tsx           # Barcode scanner component
+│   ├── FreezerPanel.tsx             # Freezer tab
+│   └── FreezerDialogs.tsx           # Add / edit / take out a meal
 └── lib/
+    ├── frozen-meals.ts              # Freezer rules (dates, groups, validation)
     └── prisma.ts                    # Prisma client singleton
 
 prisma/
@@ -141,6 +149,30 @@ Produits expirant dans les 3 prochains jours (déjà expirés inclus) : `[{ id, 
 
 ### GET /api/products/openfoodfacts/[barcode]
 Récupère les informations d'un produit depuis l'API Open Food Facts (v3).
+
+### GET /api/frozen-meals
+Liste des plats congelés, triés par date limite : `[{ id, name, frozenAt, bestBefore }]`, avec des dates au format `YYYY-MM-DD`.
+
+### POST /api/frozen-meals
+Enregistre un plat congelé.
+
+Body:
+```json
+{
+  "name": "string (100 caractères max)",
+  "frozenAt": "YYYY-MM-DD",
+  "bestBefore": "YYYY-MM-DD"
+}
+```
+
+### PATCH /api/frozen-meals/[id]
+Modifie le nom et/ou les dates d'un plat.
+
+### DELETE /api/frozen-meals/[id]
+Retire un plat sorti du congélateur.
+
+### GET /api/frozen-meals/eat-soon
+Plats à manger dans les 7 prochains jours (dates dépassées incluses), au même format que la liste. Les plats congelés n'apparaissent jamais dans `/api/products/expiring-soon`.
 
 ## Données & attribution
 
