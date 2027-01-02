@@ -7,6 +7,7 @@ import {
   isValid,
   parseISO,
 } from "date-fns";
+import { fr } from "date-fns/locale";
 
 export const EAT_SOON_DAYS = 7;
 export const DEFAULT_MONTHS = 3;
@@ -46,6 +47,11 @@ export function addDaysIso(date: string, days: number): string {
 
 export function daysLeft(bestBefore: string, today: string): number {
   return differenceInCalendarDays(parseISO(bestBefore), parseISO(today));
+}
+
+/** « 5 janv. », « 1er mars », avec une espace insécable. */
+export function formatDay(date: string): string {
+  return format(parseISO(date), "do\u00a0MMM", { locale: fr });
 }
 
 export function badgeLabel(days: number): string {

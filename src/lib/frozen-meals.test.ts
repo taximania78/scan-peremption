@@ -5,6 +5,7 @@ import {
   addMonthsIso,
   badgeLabel,
   daysLeft,
+  formatDay,
   frozenSince,
   groupMeals,
   isIsoDate,
@@ -50,6 +51,11 @@ describe("dates", () => {
       expect(isIsoDate(d)).toBe(false);
     }
     expect(isIsoDate("2028-02-29")).toBe(true);
+  });
+
+  it("affiche une date courte, sur une seule ligne", () => {
+    expect(formatDay("2027-01-05")).toBe("5\u00a0janv.");
+    expect(formatDay("2027-03-01")).toBe("1er\u00a0mars");
   });
 
   it.each([

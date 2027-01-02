@@ -1,4 +1,10 @@
-import { DEFAULT_MONTHS, addMonthsIso, isIsoDate, validateMeal } from "./frozen-meals";
+import {
+  DEFAULT_MONTHS,
+  type FrozenMeal,
+  addMonthsIso,
+  isIsoDate,
+  validateMeal,
+} from "./frozen-meals";
 
 export type DateSource = "default" | "estimating" | "ai" | "manual";
 
@@ -28,6 +34,16 @@ export function newForm(today: string): FreezerForm {
     requestId: null,
     estimatedName: null,
   });
+}
+
+/** Modification : la date est celle de l'utilisateur, ni l'IA ni un calcul n'y touchent. */
+export function formFromMeal(meal: FrozenMeal): FreezerForm {
+  return {
+    ...newForm(meal.frozenAt),
+    name: meal.name,
+    bestBefore: meal.bestBefore,
+    source: "manual",
+  };
 }
 
 export function changeName(form: FreezerForm, name: string): FreezerForm {
@@ -72,6 +88,14 @@ export function dateSourceLabel(source: DateSource): string {
     case "manual":
       return "Date choisie par vous";
   }
+}
+
+/** Raison d'un refus à afficher, ou `null` si la saisie est correcte ou pas encore complète. */
+export function formProblem(form: FreezerForm, today: string): string | null {
+  if (!form.name.trim() || !form.frozenAt || !form.bestBefore) return null;
+  if (form.frozenAt > today) return "La date de congélation ne peut pas être dans le futur";
+  const result = validateMeal({ ...form });
+  return result.ok ? null : result.error;
 }
 
 export function canSubmit(form: FreezerForm, today: string): boolean {
