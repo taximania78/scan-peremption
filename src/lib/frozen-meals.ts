@@ -11,7 +11,6 @@ import { fr } from "date-fns/locale";
 
 export const EAT_SOON_DAYS = 7;
 export const DEFAULT_MONTHS = 3;
-export const MAX_MONTHS = 12;
 export const MAX_NAME_LENGTH = 100;
 
 /** Les dates circulent au format `YYYY-MM-DD`, sans heure ni fuseau. */

@@ -1,9 +1,7 @@
-import { DEFAULT_MONTHS, type FrozenMeal, type MealInput } from "./frozen-meals";
+import type { FrozenMeal, MealInput } from "./frozen-meals";
 
 const BASE_URL = "/api/frozen-meals";
 const SAVE_ERROR = "Erreur lors de l'enregistrement";
-// Au-delà des 5 s du serveur : ne sert que si le réseau lui-même ne répond plus.
-const ESTIMATE_TIMEOUT_MS = 6000;
 // Sans limite, une coupure du Wi-Fi laisserait la fenêtre bloquée.
 const WRITE_TIMEOUT_MS = 10_000;
 
@@ -38,24 +36,4 @@ export async function removeMeal(id: string): Promise<void> {
     signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });
   if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`);
-}
-
-/** Ne rejette jamais : l'estimation ne doit pas bloquer l'ajout d'un plat. */
-export async function estimateMonths(
-  name: string
-): Promise<{ months: number; source: "ai" | "default" }> {
-  try {
-    const response = await fetch("/api/ai/estimate-freezer-life", {
-      ...jsonRequest("POST", { name }),
-      signal: AbortSignal.timeout(ESTIMATE_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-    const data = await response.json();
-    if (typeof data.months !== "number") throw new Error("Réponse inattendue");
-    return { months: data.months, source: data.source === "ai" ? "ai" : "default" };
-  } catch (error) {
-    console.error("Failed to estimate freezer life", error);
-    return { months: DEFAULT_MONTHS, source: "default" };
-  }
 }

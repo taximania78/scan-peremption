@@ -2,10 +2,8 @@
 
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type FrozenMeal, type MealInput, MAX_NAME_LENGTH, todayIso } from "@/lib/frozen-meals";
-import { estimateMonths, removeMeal, saveMeal } from "@/lib/frozen-meals-client";
+import { removeMeal, saveMeal } from "@/lib/frozen-meals-client";
 import {
-  type FreezerForm,
-  applyEstimate,
   canSubmit,
   changeBestBefore,
   changeFrozenAt,
@@ -14,8 +12,6 @@ import {
   formFromMeal,
   formProblem,
   newForm,
-  shouldEstimate,
-  startEstimate,
 } from "@/lib/freezer-form";
 
 const BUTTON =
@@ -78,66 +74,30 @@ export function MealFormDialog({
 }) {
   const today = todayIso();
   const [form, setForm] = useState(() => (meal ? formFromMeal(meal) : newForm(today)));
-  // "waiting" : ajout demandé pendant l'estimation ; il part dès que la date est connue.
-  const [phase, setPhase] = useState<"editing" | "waiting" | "saving">("editing");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const lastRequestId = useRef(0);
-  const pendingEstimate = useRef<Promise<(form: FreezerForm) => FreezerForm> | null>(null);
-  const isClosed = useRef(false);
   const id = useId();
   const problem = formProblem(form, today);
 
-  const locked = phase !== "editing";
-
-  useEffect(() => {
-    isClosed.current = false;
-    return () => {
-      isClosed.current = true;
-    };
-  }, []);
-
-  const estimate = (): FreezerForm => {
-    const requestId = ++lastRequestId.current;
-    pendingEstimate.current = estimateMonths(form.name.trim()).then((result) => {
-      const apply = (previous: FreezerForm) => applyEstimate(previous, requestId, result);
-      setForm(apply);
-      return apply;
-    });
-    const estimating = startEstimate(form, requestId);
-    setForm(estimating);
-    return estimating;
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (locked || !canSubmit(form, today)) return;
+    if (saving || !canSubmit(form, today)) return;
+
+    setSaving(true);
     setError(null);
-
-    let ready = shouldEstimate(form) ? estimate() : form;
-    if (ready.source === "estimating" && pendingEstimate.current) {
-      setPhase("waiting");
-      const apply = await pendingEstimate.current;
-      if (isClosed.current) return;
-      ready = apply(ready);
-    }
-
-    setPhase("saving");
     try {
-      const input = {
-        name: ready.name.trim(),
-        frozenAt: ready.frozenAt,
-        bestBefore: ready.bestBefore,
-      };
+      const { name, frozenAt, bestBefore } = form;
+      const input = { name: name.trim(), frozenAt, bestBefore };
       await saveMeal(input, meal?.id);
       onSaved(input);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement");
-      setPhase("editing");
+      setSaving(false);
     }
   };
 
   return (
-    <Modal title={meal ? "Modifier le plat" : "Ajouter un plat"} busy={phase === "saving"} onClose={onClose}>
+    <Modal title={meal ? "Modifier le plat" : "Ajouter un plat"} busy={saving} onClose={onClose}>
       <form onSubmit={handleSubmit} noValidate>
         <label htmlFor={`${id}-name`} className="block font-bold text-sm mb-1.5">
           Nom du plat
@@ -146,14 +106,11 @@ export function MealFormDialog({
           id={`${id}-name`}
           type="text"
           value={form.name}
-          readOnly={locked}
+          readOnly={saving}
           maxLength={MAX_NAME_LENGTH}
           autoComplete="off"
           placeholder="Ex : lasagnes"
           onChange={(event) => setForm(changeName(form, event.target.value))}
-          onBlur={() => {
-            if (shouldEstimate(form)) estimate();
-          }}
           className={FIELD}
         />
 
@@ -164,7 +121,7 @@ export function MealFormDialog({
           id={`${id}-frozen`}
           type="date"
           value={form.frozenAt}
-          readOnly={locked}
+          readOnly={saving}
           max={today}
           onChange={(event) => setForm(changeFrozenAt(form, event.target.value))}
           className={`${FIELD} font-mono`}
@@ -177,7 +134,7 @@ export function MealFormDialog({
           id={`${id}-best`}
           type="date"
           value={form.bestBefore}
-          readOnly={locked}
+          readOnly={saving}
           min={form.frozenAt}
           onChange={(event) => setForm(changeBestBefore(form, event.target.value))}
           className={`${FIELD} font-mono`}
@@ -189,15 +146,15 @@ export function MealFormDialog({
         {error && <ErrorMessage>{error}</ErrorMessage>}
 
         <div className="flex gap-3 mt-5">
-          <button type="button" onClick={onClose} disabled={phase === "saving"} className={`${BUTTON} bg-white`}>
+          <button type="button" onClick={onClose} disabled={saving} className={`${BUTTON} bg-white`}>
             Annuler
           </button>
           <button
             type="submit"
-            disabled={locked || !canSubmit(form, today)}
+            disabled={saving || !canSubmit(form, today)}
             className={`${BUTTON} bg-neo-yellow`}
           >
-            {locked ? "Un instant…" : meal ? "Enregistrer" : "Ajouter"}
+            {meal ? "Enregistrer" : "Ajouter"}
           </button>
         </div>
       </form>

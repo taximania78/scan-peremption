@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { estimateMonths, fetchMeals, removeMeal, saveMeal } from "./frozen-meals-client";
+import { fetchMeals, removeMeal, saveMeal } from "./frozen-meals-client";
 
 const fetchMock = vi.fn();
 const input = { name: "Chili", frozenAt: "2027-01-02", bestBefore: "2027-04-02" };
@@ -102,35 +102,5 @@ describe("serveur qui ne répond jamais", () => {
     expect(settled).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(200);
     expect(settled).toHaveBeenCalledWith("erreur");
-  });
-
-  it("propose 3 mois au bout de 6 s", async () => {
-    const settled = vi.fn();
-    estimateMonths("Soupe").then(settled);
-    await vi.advanceTimersByTimeAsync(6_100);
-    expect(settled).toHaveBeenCalledWith({ months: 3, source: "default" });
-  });
-});
-
-describe("estimateMonths", () => {
-  const byDefault = { months: 3, source: "default" };
-
-  it("renvoie l'estimation, avec un délai maximal", async () => {
-    fetchMock.mockResolvedValue(json(200, { months: 4, source: "ai" }));
-    expect(await estimateMonths("Soupe")).toEqual({ months: 4, source: "ai" });
-    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
-  });
-
-  it("retombe sur 3 mois si le réseau échoue ou tarde trop", async () => {
-    fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError"));
-    expect(await estimateMonths("Soupe")).toEqual(byDefault);
-  });
-
-  it.each([
-    ["erreur serveur", 500, { months: 4, source: "ai" }],
-    ["réponse inattendue", 200, { months: "4" }],
-  ])("retombe sur 3 mois : %s", async (_cas, status, body) => {
-    fetchMock.mockResolvedValue(json(status, body));
-    expect(await estimateMonths("Soupe")).toEqual(byDefault);
   });
 });

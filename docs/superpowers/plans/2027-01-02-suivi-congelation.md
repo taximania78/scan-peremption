@@ -1,5 +1,7 @@
 # Suivi des plats congelés — Plan d'implémentation
 
+> **Mise à jour :** l'estimation par IA décrite dans ce plan a été construite puis retirée avant la mise en service. L'application propose 3 mois par défaut ; la conception fait foi.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal :** enregistrer les plats congelés et montrer, dans un onglet dédié, lesquels sortir en priorité.

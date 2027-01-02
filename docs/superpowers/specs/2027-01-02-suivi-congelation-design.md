@@ -21,6 +21,7 @@ Un aliment sain, gardé en permanence à -18 °C ou moins, reste sûr ; c'est sa
 - Bouton « Congeler » sur un produit du frigo.
 - Portions : un plat = une ligne, sorti en une seule fois.
 - Scan de code-barres et photo pour les plats congelés.
+- Estimation de la durée par IA : construite puis retirée avant la mise en service, 3 mois par défaut suffisent.
 - Envoi de notifications par l'application, historique des plats sortis.
 
 ## Approches envisagées
@@ -51,15 +52,8 @@ Nouvelle migration, sans modification des tables existantes. Les dates sont stoc
 | `PATCH /api/frozen-meals/[id]` | Modifie un ou plusieurs de ces champs |
 | `DELETE /api/frozen-meals/[id]` | Plat sorti du congélateur |
 | `GET /api/frozen-meals/eat-soon` | Plats à 7 jours ou moins, **dates dépassées comprises** : `[{ id, name, frozenAt, bestBefore }]` |
-| `POST /api/ai/estimate-freezer-life` | `{ name }` → `{ months, source: "ai" \| "default" }` |
 
 Validation, avec une réponse 400 si elle échoue : nom non vide et de 100 caractères au plus, dates valides, `bestBefore` égale ou postérieure à `frozenAt` (vérifiée aussi au PATCH avec les valeurs déjà enregistrées). Un identifiant inconnu donne 404, une erreur de base 500.
-
-### Estimation par l'IA
-
-- Même fournisseur (OpenRouter), même clé et même modèle que le nettoyage des noms. Seul le nom du plat est envoyé.
-- Le modèle renvoie un **nombre entier de mois** ; l'application calcule la date à partir de la date de congélation.
-- Réponse acceptée de 1 à 12 mois. Clé absente, erreur, délai de 5 s dépassé ou réponse invalide : 3 mois, `source: "default"`.
 
 ## Interface
 
@@ -101,12 +95,11 @@ Les règles visuelles sont dans `DESIGN.md`. L'écran doit répondre à une ques
 ### Formulaire d'ajout
 
 - Date de congélation : aujourd'hui par défaut, passée autorisée (pour enregistrer un plat déjà congelé), future refusée.
-- « À manger de préférence avant » : 3 mois par défaut. L'IA est appelée quand on quitte le champ du nom, si le nom a changé.
-- Un libellé indique l'origine de la date : « Estimation… », « Estimé par IA », « 3 mois par défaut » ou « Date choisie par vous ».
-- Changer la date de congélation recalcule la date estimée.
-- Dès que la date est modifiée à la main, ni l'IA ni ce recalcul ne l'écrasent, et l'ajout n'attend plus l'IA.
-- « Ajouter » (ou Entrée) pendant l'estimation est retenu : le plat est enregistré dès que la date est connue, et le message de confirmation affiche cette date. « Annuler » reste possible pendant l'attente.
-- L'IA n'est pas appelée lors d'une modification.
+- « À manger de préférence avant » : 3 mois après la congélation par défaut.
+- Un libellé indique l'origine de la date : « 3 mois par défaut » ou « Date choisie par vous ».
+- Changer la date de congélation recalcule cette date par défaut.
+- Dès que la date est modifiée à la main, ce recalcul ne l'écrase plus.
+- Le message de confirmation affiche la date enregistrée.
 
 ## Organisation du code
 
@@ -119,7 +112,6 @@ Les règles visuelles sont dans `DESIGN.md`. L'écran doit répondre à une ques
 
 Vitest avec Prisma et `fetch` simulés, comme dans les tests existants :
 
-- **Règles :** seuils J-8, J-7, J-0 et dépassé ; répartition dans les groupes ; temps passé au congélateur ; calcul en fin de mois (30 novembre + 3 mois) ; date manuelle jamais écrasée ; réponse de l'IA tardive ou pour un ancien nom ignorée.
+- **Règles :** seuils J-8, J-7, J-0 et dépassé ; répartition dans les groupes ; temps passé au congélateur ; calcul en fin de mois (30 novembre + 3 mois) ; date manuelle jamais écrasée.
 - **Routes :** cas normaux, 400, 404 et 500 ; `eat-soon` inclut les dépassés et exclut J-8.
-- **IA :** clé absente, erreur, délai dépassé, réponse non numérique, 0 et 13 mois.
-- **Navigateur :** ajout avec et sans clé, modification, sortie, encart, écrans vide, chargement et erreur, largeur de 375 px, et non-régression du frigo.
+- **Navigateur :** ajout, modification, sortie, encart, écrans vide, chargement et erreur, largeur de 375 px, et non-régression du frigo.
