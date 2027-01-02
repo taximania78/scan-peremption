@@ -4,6 +4,7 @@ import {
   constatOverride,
   constatPrisma7,
   constatPrisma8,
+  constatTypeScript7,
   lireFailles,
   overridesDeSecurite,
   redigerRapport,
@@ -134,6 +135,36 @@ describe("constatPrisma8", () => {
 
   it("se tait une fois la migration faite", () => {
     expect(constatPrisma8("8.2.0", "8.2.0")).toBeNull();
+  });
+});
+
+describe("constatTypeScript7", () => {
+  const constat = (eslint, next = eslint, version = "6.0.3") =>
+    constatTypeScript7(version, { "typescript-eslint": eslint, "eslint-config-next": next });
+
+  it("se tait tant que TypeScript 7 est exclu", () => {
+    expect(constat(">=4.8.4 <6.1.0")).toBeNull();
+    expect(constat(">=4.8.4 <7.0.0")).toBeNull();
+    expect(constat("^5.0.0 || ^6.0.0")).toBeNull();
+  });
+
+  it("se tait si un seul des deux paquets l'accepte", () => {
+    expect(constat(">=4.8.4 <7.2.0", ">=4.8.4 <6.1.0")).toBeNull();
+  });
+
+  it.each([">=4.8.4 <7.2.0", ">=4.8.4 <6.1.0 || >=7.1.0 <7.2.0", "^6.0.0 || ^7.1.0", ">=4.8.4", "<8"])(
+    "signale que les deux l'acceptent (%s)",
+    (plage) => {
+      expect(constat(plage)).toMatch(/TypeScript 7.*typescript-eslint.*eslint-config-next/);
+    }
+  );
+
+  it("se tait une fois la migration faite", () => {
+    expect(constat(">=4.8.4 <7.2.0", ">=4.8.4 <7.2.0", "7.1.2")).toBeNull();
+  });
+
+  it("échoue si une plage manque, plutôt que de se taire", () => {
+    expect(() => constat(undefined)).toThrow(/typescript-eslint/);
   });
 });
 
